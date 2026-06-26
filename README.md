@@ -1,102 +1,139 @@
-# Pagely: Print-Optimized Code & Document Layout Engine
+# Pagely
 
-Pagely is a high-performance document reformatting engine designed to take source code files, text documents, or PDFs, and automatically compile them into dense, bold, multi-column, print-optimized PDFs. It is perfect for creating cheatsheets, exam reference pages ("cram sheets"), code booklets, and lecture guides.
+> Turn documents and source code into dense, print-ready PDFs with intelligent multi-column layout fitting.
 
----
+Pagely helps you make compact reference sheets, code handouts, study notes, and lecture guides without manually fighting page breaks, font sizes, or column layouts. Paste text or upload a document, choose a page target, and download a neatly fitted PDF.
 
-## Key Features
+![Pagely working demo](screenshots/pagely-working-demo.png)
 
-### 1. Intelligent Layout Optimizer
-* **Multi-Column Formatting**: Render text and code listings in 1, 2, or 3 columns.
-* **Layout Presets**:
-  * **⚡ Exam Cram**: 3-columns, 18pt margins, 5.0pt body size, 1.10 line height.
-  * **📖 Readable**: 1-column, 36pt margins, 8.5pt body size, 1.30 line height.
-* **Auto-Margin Fitting**: Run a binary search over compression factors to automatically find the maximum readable font size and spacing that strictly fits within your target page count.
-* **No-Orphan Block Rules**: Every paragraph, list, and code listing is wrapped inside ReportLab `KeepTogether` containers. Blocks will never break across columns or pages, keeping them visually grouped.
+*A verified local run: a two-column A4 PDF generated at the requested one-page target, with extracted code statistics and the parsed document structure visible alongside the preview.*
 
-### 2. Intelligent Code Block Labeling & Splitting
-* **Brace-Based signature Splitting**: Automatically splits single code blocks containing multiple functions or classes (e.g. multiple `def` statements in a Python file or `void` functions in C) into individual blocks.
-* **Labeling Priority Heuristics**:
-  1. **Adjacent Comments or Headings**: If a code block is preceded by a HEADING block or a short comment paragraph, it is consumed as the listing's title, preventing orphan headings.
-  2. **First Declaration Signature**: Extracts the first declaration signature (e.g. `void swap(...)`, `def calculate_area(...)`, `class DatabaseConnector`, or `AREA MULTIPLY` in assembly) using regex.
-  3. **Auto-Numbered Fallback**: Generates sequential generic labels like `Code Block 1`, `Code Block 2`.
+## What Pagely does
 
-### 3. Brace-Aware Formatting Styles
-* **Compact (K&R style)**: Trims excessive blank lines, positions opening braces on the same line (`if (...) {`), and collapses `} else {` statements.
-* **Expanded (Allman style)**: Places opening and closing braces on their own lines.
-* **Safety Gates**: Gated by language (formats C/C++/Java/JS/TS; no-ops on Python and assembly). Uses brace-counting validation failsafes to preserve code unchanged if syntax errors are present.
+- **Fits content to a page target.** A layout search balances font size and spacing to fit the requested number of pages.
+- **Creates printable multi-column layouts.** Choose one, two, or three columns in the app, plus A4 or Letter paper.
+- **Understands document structure.** Pagely separates headings, prose, lists, and code; it keeps related blocks together to avoid awkward splits.
+- **Extracts and labels code.** It can detect code blocks, split brace-delimited declarations, infer useful labels, and create code-only output.
+- **Normalizes brace style safely.** Compact (K&R) and expanded (Allman) formatting are available for supported C-family languages, with safeguards to preserve invalid or unsupported code.
+- **Handles common study inputs.** Upload PDF, DOCX, plain text, Markdown, or source-code files—or paste content directly.
+- **Shows useful feedback.** The UI reports target versus actual pages, parsing statistics, extraction summaries, warnings, and a downloadable PDF.
 
-### 4. Bounding Box & Coordinate Merging
-* **Horizontal Same-Y Merging**: Resolves vertical extraction fragmentations in PDFs by automatically merging raw text elements lying within 2pt of the same vertical coordinate.
-* **Cross-Page Stitching**: Stitches contiguous code blocks split across page boundaries if the split occurs mid-statement (lack of braces/semicolons).
-
-### 5. Split-Screen Interactive Preview
-* **Left Panel**: Interactive Parsed Block Structure displaying semantic classifications (Headings, Paragraphs, Code Listings) and statistics.
-* **Right Panel**: Real-time iframe PDF preview.
-* **Scanned Page Alerts**: Scans uploaded PDFs and warns if pages contain only image data (requiring OCR).
-
----
-
-## Technology Stack
-
-* **Frontend**: Next.js 14, React, Typescript, Tailwind-inspired Vanilla CSS.
-* **Backend**: FastAPI (Python 3.10+), Uvicorn.
-* **PDF Engine**: ReportLab (Platypus Flowables, canvas).
-* **Document Parsers**: PyMuPDF (`fitz`) for PDFs, `python-docx` for Word documents.
-
----
-
-## Setup & Running
+## Quick start
 
 ### Requirements
-Ensure you have the following installed:
-* Python 3.10+
-* Node.js 18+
 
-### 1. Run the Backend API Server
+- Python 3.10+
+- Node.js 18+
+
+### 1. Start the API
+
 ```bash
 cd backend
+python -m venv .venv
 
-# Create and activate virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
 
-# Install dependencies
-pip install -r requirements.txt
+# macOS / Linux
+# source .venv/bin/activate
 
-# Start FastAPI server
-python -m uvicorn main:app --port 8000 --reload
+python -m pip install -r requirements.txt
+python -m uvicorn main:app --reload --port 8000
 ```
-The backend API documentation is available at `http://localhost:8000/docs`.
 
-### 2. Run the Frontend Dev Server
+The API is then available at `http://localhost:8000`; interactive API documentation is at `http://localhost:8000/docs`.
+
+### 2. Start the web app
+
+Open a second terminal:
+
 ```bash
 cd frontend
-
-# Install Node modules
-npm install
-
-# Start Next.js server
+npm ci
 npm run dev
 ```
-Open `http://localhost:3000` to view the Pagely application.
 
----
+Open [http://localhost:3000](http://localhost:3000), add a file or pasted text, choose your layout, and select **Generate PDF**.
 
-## Optional: AI Bug Fixing
-Pagely can automatically correct syntax errors, typos, and formatting glitches using Google's Gemini models:
-1. Obtain an API key from Google AI Studio.
-2. Set the environment variable: `GEMINI_API_KEY=your_api_key`
-3. Toggle **Fix Errors (AI)** on the frontend control panel.
+## Supported input
 
----
+| Input | Notes |
+| --- | --- |
+| PDF | Best with digital-text PDFs. Scanned pages are detected and surfaced as a warning; OCR is not included. |
+| DOCX | Extracts document text and structure for re-layout. |
+| TXT / Markdown | Paste directly or upload a file. |
+| Source code | Includes Python, JavaScript, TypeScript, Java, C/C++, Rust, Go, Ruby, PHP, shell, YAML, TOML, JSON, and assembly. Other UTF-8 text files are treated as plain text. |
 
-## Visual Previews
+The browser upload UI accepts files up to 20 MB.
 
-Here are some examples of print-optimized C and assembly listings generated by the Pagely layout and code extraction engine:
+## Layout controls
 
-### Extracted Code - Page 1
-![Extracted Code - Page 1](screenshots/api_output_page1.png)
+| Control | Options | Purpose |
+| --- | --- | --- |
+| Target page count | 1–20 | Fits the output to a practical page limit. |
+| Columns | 1, 2, or 3 | Controls information density and reading flow. |
+| Page size | A4 or Letter | Matches the intended print paper. |
+| Presets | Exam Cram, Readable, Custom | Quickly applies a dense or easy-to-read layout. |
+| Group prose and code | On / off | Places notes before code listings when enabled. |
+| Extract code only | On / off | Removes prose and renders detected code blocks only. |
+| Brace style | Original, Compact (K&R), Expanded (Allman) | Applies safe C-family brace formatting when possible. |
 
-### Extracted Code - Page 2
-![Extracted Code - Page 2](screenshots/api_output_page2.png)
+## API
+
+`POST /api/generate` accepts `multipart/form-data` with either `file` or `text`, plus layout parameters. A successful response streams an `application/pdf` body.
+
+```bash
+curl -X POST http://localhost:8000/api/generate \
+  -F "text=# Pagely\n\nCompact study notes." \
+  -F "target_pages=1" \
+  -F "columns=2" \
+  -F "page_size=A4" \
+  --output pagely.pdf
+```
+
+Useful response headers include:
+
+- `X-Actual-Pages` — pages rendered in the generated PDF.
+- `X-Warnings` — JSON-encoded advisory messages.
+- `X-Original-Blocks`, `X-Final-Blocks`, `X-Original-Lines`, and `X-Final-Lines` — processing statistics.
+- `X-Extraction-Summary` — code extraction metadata when code-only output is used.
+
+`GET /api/health` reports service status and whether AI correction is configured.
+
+## Optional AI correction
+
+Set `GEMINI_API_KEY` in the API process environment to enable **Fix Errors (AI)** in the app. When this option is enabled, Pagely sends the applicable content to the configured Gemini service for correction before PDF generation. Keep it disabled for material you do not want to share with that service.
+
+## Architecture
+
+| Area | Tools | Responsibility |
+| --- | --- | --- |
+| Frontend | Next.js, React, TypeScript | Upload/paste workflow, layout controls, status feedback, and PDF preview/download. |
+| Backend | FastAPI, Python | Parsing, semantic block classification, fitting, code extraction, and API responses. |
+| PDF engine | ReportLab | Multi-column PDF rendering and printable layout. |
+| Document parsers | PyMuPDF, python-docx | PDF and DOCX text extraction. |
+
+## Development checks
+
+```bash
+# Backend
+cd backend
+python -m pytest tests -q
+
+# Frontend
+cd frontend
+npm run build
+```
+
+## Example output
+
+These generated pages show the compact print layout Pagely produces:
+
+| Page 1 | Page 2 |
+| --- | --- |
+| ![Generated print layout, page 1](screenshots/api_output_page1.png) | ![Generated print layout, page 2](screenshots/api_output_page2.png) |
+
+## Notes
+
+- Pagely is currently optimized for local development and local API URLs (`localhost:3000` and `localhost:8000`).
+- The project does not currently declare a license. Add one before reusing or distributing the code under specific terms.
